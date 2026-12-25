@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>StageTourAutoKick</AssemblyName>
+    <RootNamespace>StageTourAutoKick</RootNamespace>
+    <Version>0.1.5</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DebugType>portable</DebugType>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <RestoreAdditionalProjectSources>https://nuget.bepinex.dev/v3/index.json</RestoreAdditionalProjectSources>
+    <!-- Override with: dotnet build -p:RefsDir=/path/to/BepInEx/interop -->
+    <RefsDir Condition="'$(RefsDir)' == ''">$(MSBuildProjectDirectory)/../refs</RefsDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.793" />
+    <PackageReference Include="HarmonyX" Version="2.10.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="RebirthClient.Common"><HintPath>$(RefsDir)/RebirthClient.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="RebirthClient.Scenes"><HintPath>$(RefsDir)/RebirthClient.Scenes.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="RebirthCommon.Package"><HintPath>$(RefsDir)/RebirthCommon.Package.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2Cppmscorlib"><HintPath>$(RefsDir)/Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Runtime"><HintPath>$(RefsDir)/Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(RefsDir)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.InputSystem"><HintPath>$(RefsDir)/Unity.InputSystem.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+</Project>

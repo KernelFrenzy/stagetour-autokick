@@ -1,0 +1,14 @@
+# Build output
+src/bin/
+src/obj/
+dist/
+
+# Local game interop references (generated from STAGE TOUR, not redistributable)
+refs/*.dll
+
+# Local BepInEx bundle downloaded for testing
+vendor/
+
+# Local game logs
+info/
+*.log
