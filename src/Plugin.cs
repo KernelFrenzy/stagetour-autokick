@@ -13,7 +13,7 @@ public sealed class Plugin : BasePlugin
 {
     public const string Guid = "local.stagetour.autokick";
     public const string Name = "Stage Tour Auto Kick";
-    public const string Version = "0.1.5";
+    public const string Version = BuildInfo.Version;
 
     internal static new ManualLogSource Log;
     internal static new ConfigFile Config;

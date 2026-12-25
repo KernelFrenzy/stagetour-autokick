@@ -1,0 +1,33 @@
+name: Build
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build plugin against compile-only API stubs
+        run: bash ci/build-with-stubs.sh
+
+      - name: Verify build output
+        run: |
+          test -f dist/StageTourAutoKick.dll
+          echo "Built version $(tr -d '[:space:]' < VERSION)"

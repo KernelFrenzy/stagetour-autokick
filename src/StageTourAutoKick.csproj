@@ -4,7 +4,8 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>StageTourAutoKick</AssemblyName>
     <RootNamespace>StageTourAutoKick</RootNamespace>
-    <Version>0.1.5</Version>
+    <VersionFile>$(MSBuildProjectDirectory)/../VERSION</VersionFile>
+    <Version>$([System.IO.File]::ReadAllText('$(VersionFile)').Trim())</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -25,9 +26,21 @@
     <Reference Include="RebirthClient.Scenes"><HintPath>$(RefsDir)/RebirthClient.Scenes.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="RebirthCommon.Package"><HintPath>$(RefsDir)/RebirthCommon.Package.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2Cppmscorlib"><HintPath>$(RefsDir)/Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="Il2CppInterop.Runtime"><HintPath>$(RefsDir)/Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(RefsDir)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Unity.InputSystem"><HintPath>$(RefsDir)/Unity.InputSystem.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
+
+  <Target Name="GenerateBuildInfo" BeforeTargets="BeforeCompile;CoreCompile">
+    <PropertyGroup>
+      <_BuildVersion>$([System.IO.File]::ReadAllText('$(VersionFile)').Trim())</_BuildVersion>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.g.cs"
+                      Lines="namespace StageTourAutoKick { internal static class BuildInfo { public const string Version = &quot;$(_BuildVersion)&quot;%3B } }"
+                      Overwrite="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)BuildInfo.g.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)BuildInfo.g.cs" />
+    </ItemGroup>
+  </Target>
 
 </Project>

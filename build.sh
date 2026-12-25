@@ -9,9 +9,10 @@ if [ ! -f refs/RebirthClient.Scenes.dll ]; then
     exit 1
 fi
 
-DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
-export DOTNET_ROOT
-export PATH="$DOTNET_ROOT:$PATH"
+if ! command -v dotnet >/dev/null 2>&1 && [ -x "$HOME/.dotnet/dotnet" ]; then
+    export DOTNET_ROOT="$HOME/.dotnet"
+    export PATH="$DOTNET_ROOT:$PATH"
+fi
 
 dotnet build src/StageTourAutoKick.csproj -c Release "$@"
 mkdir -p dist

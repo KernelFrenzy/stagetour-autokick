@@ -1,7 +1,8 @@
 # Build output
-src/bin/
-src/obj/
+**/bin/
+**/obj/
 dist/
+ci/stub-refs/
 
 # Local game interop references (generated from STAGE TOUR, not redistributable)
 refs/*.dll

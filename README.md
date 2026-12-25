@@ -59,7 +59,7 @@ File: `BepInEx/config/local.stagetour.autokick.cfg`
 
 ## Troubleshooting
 
-- Check `BepInEx/LogOutput.log` for `Stage Tour Auto Kick 0.1.5 loaded`.
+- Check `BepInEx/LogOutput.log` for `Stage Tour Auto Kick <version> loaded`.
   The `0 patcher plugins loaded` / `0 assemblies discovered` lines are normal
   BepInEx preloader lines; look for `Loading [Stage Tour Auto Kick ...]` and
   `1 plugin to load` further down.
@@ -86,10 +86,6 @@ From `<STAGE TOUR>/BepInEx/interop/`:
 - `UnityEngine.CoreModule.dll`
 - `Unity.InputSystem.dll`
 
-From `<STAGE TOUR>/BepInEx/core/`:
-
-- `Il2CppInterop.Runtime.dll`
-
 Then:
 
 ```bash
@@ -98,16 +94,42 @@ Then:
 ```
 
 Use `-p:RefsDir=/path/to/interop` if your reference DLLs live elsewhere.
+The BepInEx, HarmonyX and Il2CppInterop references are restored from NuGet
+(`nuget.bepinex.dev`), so the first build needs network access.
+
+## Releases & versioning
+
+Versions live in the root `VERSION` file. To publish a release, run the
+**Release** workflow from GitHub Actions (**Actions → Release → Run workflow**):
+
+- calculates the next version from commits since the last tag (`feat…` bumps
+  minor, everything else bumps patch; the first release uses `VERSION` as-is),
+- updates `VERSION`, tags the commit with the bare version (for example `0.1.0`)
+  and creates a GitHub Release with generated release notes,
+- builds the plugin against the compile-only API stubs in `ci/stubs/` (so
+  GitHub Actions does not need the game's interop assemblies), and attaches
+  `StageTourAutoKick-<version>.zip` to the release,
+- commits the next patch version in `VERSION` for potential hotfixes.
+
+Pull requests and pushes to `main` run the **Build** workflow, which builds the
+plugin with the same stubs. Test changes on a branch / PR before merging to
+`main`.
 
 ## Source layout
 
 - `src/Plugin.cs` — plugin entry point, config, F8 hotkey
 - `src/KickAssist.cs` — Harmony patches, drum-controller tracking, kick scheduler
 - `src/StageTourAutoKick.csproj` — project file
+- `ci/stubs/` — compile-only game API stubs used by GitHub Actions
+- `.github/workflows/` — Build (PR/main) and Release (manual) workflows
 
 ## Uninstall
 
 Delete `BepInEx/plugins/StageTourAutoKick/StageTourAutoKick.dll` (and optionally
 `BepInEx/config/local.stagetour.autokick.cfg`).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
 
 Not affiliated with RedOctane or STAGE TOUR. Use at your own risk.

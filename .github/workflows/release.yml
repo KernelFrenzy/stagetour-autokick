@@ -1,0 +1,129 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Get latest release tag
+        id: get_latest_tag
+        run: |
+          LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "0.0.0")
+          echo "Discovered LATEST_TAG: $LATEST_TAG"
+          echo "LATEST_TAG=$LATEST_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Check for new commits since last release
+        id: check_commits
+        run: |
+          LATEST_TAG="${{ steps.get_latest_tag.outputs.LATEST_TAG }}"
+          if [ "$LATEST_TAG" = "0.0.0" ]; then
+            echo "No existing release tags found. This will be the first release."
+            echo "has_new_commits=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          NEW_COMMITS_COUNT=$(git rev-list "$LATEST_TAG"..HEAD --count --invert-grep --grep="update version to")
+          echo "New commits since $LATEST_TAG (excluding version bumps): $NEW_COMMITS_COUNT"
+          if [ "$NEW_COMMITS_COUNT" -gt 0 ]; then
+            echo "has_new_commits=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_new_commits=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Calculate new version
+        id: calculate_new_version
+        if: steps.check_commits.outputs.has_new_commits == 'true'
+        run: |
+          LATEST_TAG="${{ steps.get_latest_tag.outputs.LATEST_TAG }}"
+          CURRENT_VERSION=$(tr -d '[:space:]' < VERSION)
+          if [ "$LATEST_TAG" = "0.0.0" ]; then
+            # First release: use the version in VERSION as-is (no bump).
+            NEW_VERSION="$CURRENT_VERSION"
+            echo "First release detected. Using VERSION as-is: $NEW_VERSION"
+          else
+            MAJOR=$(echo "$LATEST_TAG" | cut -d'.' -f1)
+            MINOR=$(echo "$LATEST_TAG" | cut -d'.' -f2)
+            PATCH=$(echo "$LATEST_TAG" | cut -d'.' -f3)
+            FEAT_COUNT=$(git log "$LATEST_TAG"..HEAD --pretty=format:"%s" --invert-grep --grep="update version to" | grep -c "^feat" || true)
+            if [ "$FEAT_COUNT" -gt 0 ]; then
+              NEW_VERSION="$MAJOR.$((MINOR + 1)).0"
+              echo "Found $FEAT_COUNT feat commits since $LATEST_TAG -> bumping MINOR"
+            else
+              NEW_VERSION="$MAJOR.$MINOR.$((PATCH + 1))"
+              echo "No feat commits since $LATEST_TAG -> bumping PATCH"
+            fi
+          fi
+          echo "NEW_VERSION=$NEW_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Update VERSION and commit
+        if: steps.check_commits.outputs.has_new_commits == 'true'
+        run: |
+          NEW_VERSION="${{ steps.calculate_new_version.outputs.NEW_VERSION }}"
+          printf '%s\n' "$NEW_VERSION" > VERSION
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add VERSION
+          if git diff --cached --quiet; then
+            echo "VERSION already at $NEW_VERSION - skipping commit."
+          else
+            git commit -m "chore: update version to $NEW_VERSION for release"
+            git push
+          fi
+
+      - name: Build plugin
+        if: steps.check_commits.outputs.has_new_commits == 'true'
+        run: bash ci/build-with-stubs.sh
+
+      - name: Package release zip
+        if: steps.check_commits.outputs.has_new_commits == 'true'
+        run: |
+          NEW_VERSION="${{ steps.calculate_new_version.outputs.NEW_VERSION }}"
+          zip -j "dist/StageTourAutoKick-${NEW_VERSION}.zip" dist/StageTourAutoKick.dll README.md
+          ls -l "dist/StageTourAutoKick-${NEW_VERSION}.zip"
+
+      - name: Create Git tag
+        if: steps.check_commits.outputs.has_new_commits == 'true'
+        run: |
+          NEW_VERSION="${{ steps.calculate_new_version.outputs.NEW_VERSION }}"
+          git tag "$NEW_VERSION"
+          git push origin "$NEW_VERSION"
+
+      - name: Create GitHub Release
+        if: steps.check_commits.outputs.has_new_commits == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.calculate_new_version.outputs.NEW_VERSION }}
+          name: ${{ steps.calculate_new_version.outputs.NEW_VERSION }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          files: dist/StageTourAutoKick-${{ steps.calculate_new_version.outputs.NEW_VERSION }}.zip
+
+      - name: Prepare VERSION for potential hotfixes
+        if: steps.check_commits.outputs.has_new_commits == 'true'
+        run: |
+          NEW_VERSION="${{ steps.calculate_new_version.outputs.NEW_VERSION }}"
+          MAJOR=$(echo "$NEW_VERSION" | cut -d'.' -f1)
+          MINOR=$(echo "$NEW_VERSION" | cut -d'.' -f2)
+          PATCH=$(echo "$NEW_VERSION" | cut -d'.' -f3)
+          NEXT_VERSION="$MAJOR.$MINOR.$((PATCH + 1))"
+          printf '%s\n' "$NEXT_VERSION" > VERSION
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add VERSION
+          git commit -m "chore: update version to $NEXT_VERSION for potential hotfixes"
+          git push
